@@ -47,6 +47,7 @@ def create_project(
 ):
     project = Project(
         user_id=current_user.id,
+        student_id=current_user.student_profile.id if current_user.student_profile else None,
         title=req.title.strip(),
         category=req.category,
         description=req.description.strip(),

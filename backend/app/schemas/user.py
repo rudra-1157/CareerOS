@@ -18,6 +18,8 @@ class UserResponse(UserBase):
         from_attributes = True
 
 class StudentProfileUpdate(BaseModel):
+    name: Optional[str] = None
+    target_role: Optional[str] = None
     university: Optional[str] = None
     department: Optional[str] = None
     degree: Optional[str] = None

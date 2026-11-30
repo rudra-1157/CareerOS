@@ -3,6 +3,11 @@
 > **One Journey. First Year → Placement.**  
 > *Learn → Practice → Build → Verify → Showcase → Get Hired*
 
+## CareerOS demo
+
+- [Interactive Embarko demo](https://careeros-demo.embarko.app/)
+- [54-second demo video](./CareerOS-Embarko-Demo.mp4)
+
 ---
 
 ## 🏛️ Project Architecture

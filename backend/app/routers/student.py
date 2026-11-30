@@ -43,13 +43,17 @@ def update_profile(req: StudentProfileUpdate, current_user: User = Depends(requi
         db.add(profile)
     
     update_data = req.model_dump(exclude_unset=True)
+    target_role = update_data.pop("target_role", None)
+    if "career_goal" not in update_data and target_role and target_role.strip():
+        update_data["career_goal"] = target_role.strip()
     for field, value in update_data.items():
         if hasattr(profile, field):
             setattr(profile, field, value)
     
     # Also update user's name if passed
-    if "name" in update_data and update_data["name"]:
-        current_user.name = update_data["name"]
+    name = update_data.get("name")
+    if name and name.strip():
+        current_user.name = name.strip()
     
     db.commit()
     db.refresh(profile)

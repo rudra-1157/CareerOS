@@ -289,8 +289,15 @@ def get_career_intelligence(user: User, db: Session) -> Dict[str, Any]:
             "status": status
         })
 
+    readiness_calc = round(
+        ((resume.ats_score if resume and resume.ats_score else 70) * 0.4) +
+        ((github.github_score if github and github.github_score else 60) * 0.3) +
+        ((sum(skill_map.values()) / len(skill_map) if skill_map else 60) * 0.3)
+    )
+
     return {
         "target_role": target_role,
+        "readiness_score": readiness_calc,
         "resume_score": resume.ats_score if resume else None,
         "resume_name": resume.file_name if resume else None,
         "github_score": github.github_score if github else None,
