@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8001/api/v1';
+const isLocalHost = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (isLocalHost ? 'http://127.0.0.1:8000/api/v1' : 'https://careeros-api.embarko.app/api/v1');
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -85,6 +86,18 @@ export const adminService = {
       return response.data;
     } catch {
       return null;
+    }
+  },
+  getUsers: async (role = '', search = '') => {
+    try {
+      const params = new URLSearchParams();
+      if (role && role !== 'ALL') params.append('role', role);
+      if (search) params.append('search', search);
+      const qs = params.toString();
+      const response = await apiClient.get(qs ? `/admin/users?${qs}` : '/admin/users');
+      return response.data;
+    } catch {
+      return { users: [], total: 0 };
     }
   }
 };

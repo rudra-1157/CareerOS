@@ -2,7 +2,16 @@ import logging
 from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 from app.models.company import Company
-from app.models.job import JobListing, JobSkillRequirement
+from app.models.job import JobListing, JobSkillRequirement, JobApplication
+from app.models.user import User, StudentProfile, FacultyProfile, AdminProfile, Role
+from app.models.skill import Skill, StudentSkill
+from app.models.project import Project
+from app.models.coding import CodingSubmission
+from app.models.resume import Resume, ResumeAnalysis
+from app.models.github import GithubProfile
+from app.models.roadmap import RoadmapTask
+from app.models.chat import ChatSession, ChatMessage
+from app.services.auth_service import get_password_hash
 
 logger = logging.getLogger(__name__)
 
@@ -869,3 +878,457 @@ def seed_job_portal_data(db: Session):
 
     db.commit()
     logger.info(f"Successfully seeded {seeded_count} demo job listings across {len(company_map)} companies.")
+
+
+def seed_complete_demo_platform(db: Session):
+    """
+    Seeds comprehensive, realistic, and fully-interactive demo data
+    for Student, Faculty, Admin, and Company Recruiter workspaces.
+    """
+    logger.info("Initializing comprehensive demo dataset for CareerOS platform...")
+    now = datetime.now(timezone.utc)
+
+    # 1. Primary Demo Student: Alex Chen (student@careeros.edu)
+    student = db.query(User).filter(User.email == "student@careeros.edu").first()
+    if not student:
+        student = User(
+            name="Alex Chen",
+            email="student@careeros.edu",
+            password_hash=get_password_hash("password123"),
+            role=Role.STUDENT.value,
+            learning_xp=2850,
+            streak_days=14,
+            is_active=True
+        )
+        db.add(student)
+        db.commit()
+        db.refresh(student)
+    else:
+        student.name = "Alex Chen"
+        student.learning_xp = max(student.learning_xp or 0, 2850)
+        student.streak_days = max(student.streak_days or 0, 14)
+        student.role = Role.STUDENT.value
+        db.commit()
+
+    # Student Profile
+    profile = db.query(StudentProfile).filter(StudentProfile.user_id == student.id).first()
+    if not profile:
+        profile = StudentProfile(user_id=student.id)
+        db.add(profile)
+    
+    profile.university = "Indian Institute of Information Technology"
+    profile.degree = "B.Tech Computer Science & Engineering"
+    profile.semester = "Semester 6"
+    profile.department = "Computer Science & Engineering"
+    profile.career_goal = "Full-Stack AI Engineer"
+    profile.bio = "Passionate 3rd-year CS student focusing on full-stack web architectures, distributed systems, and generative AI integrations. Solved 120+ algorithmic challenges."
+    profile.github_username = "alexchen-dev"
+    profile.linkedin_url = "https://linkedin.com/in/alexchen-dev"
+    profile.interests = "Distributed Systems, LLM Agents, Next.js, Cloud Architecture"
+    db.commit()
+    db.refresh(profile)
+
+    # 2. Seed Rich Verified & Developing Skills
+    demo_skills = [
+        {"name": "Python", "category": "Programming Languages", "pct": 92, "ev": "Coding Arena • 4 Projects • GitHub", "st": "Verified"},
+        {"name": "Data Structures & Algorithms", "category": "CS Core", "pct": 88, "ev": "45 Solved Problems • Top 5% Rank", "st": "Verified"},
+        {"name": "React & Vite", "category": "Frontend Engineering", "pct": 85, "ev": "3 Deployed Applications • Tailwind", "st": "Verified"},
+        {"name": "FastAPI & REST APIs", "category": "Backend Engineering", "pct": 84, "ev": "High-throughput Microservices", "st": "Verified"},
+        {"name": "SQL & Database Architecture", "category": "Databases", "pct": 78, "ev": "Schema Normalization & Indexing", "st": "Developing"},
+        {"name": "Machine Learning & PyTorch", "category": "AI / ML", "pct": 74, "ev": "NeuralVision Computer Vision Model", "st": "Developing"},
+        {"name": "Docker & Containerization", "category": "Cloud & DevOps", "pct": 70, "ev": "Automated Multi-Stage CI/CD", "st": "Developing"},
+        {"name": "Git & Open Source", "category": "Dev Tools", "pct": 90, "ev": "180+ Commits • 18 Repositories", "st": "Verified"}
+    ]
+
+    for s_item in demo_skills:
+        skill = db.query(Skill).filter(Skill.name == s_item["name"]).first()
+        if not skill:
+            skill = Skill(
+                user_id=student.id,
+                name=s_item["name"],
+                category=s_item["category"],
+                percentage=s_item["pct"],
+                status=s_item["st"],
+                evidence=s_item["ev"]
+            )
+            db.add(skill)
+            db.flush()
+        else:
+            skill.user_id = student.id
+            skill.percentage = s_item["pct"]
+            skill.status = s_item["st"]
+            skill.evidence = s_item["ev"]
+            db.flush()
+
+        # Link to StudentSkill
+        st_skill = db.query(StudentSkill).filter(StudentSkill.student_id == profile.id, StudentSkill.skill_id == skill.id).first()
+        if not st_skill:
+            st_skill = StudentSkill(student_id=profile.id, skill_id=skill.id, proficiency=s_item["pct"])
+            db.add(st_skill)
+        else:
+            st_skill.proficiency = s_item["pct"]
+
+    db.commit()
+
+    # 3. Seed Realistic Projects
+    demo_projects = [
+        {
+            "title": "CareerOS AI Platform",
+            "category": "Full-Stack Dev",
+            "description": "Comprehensive AI career operating system bridging curriculum learning with industry hiring through verifiable evidence and deterministic skill scoring.",
+            "tech_stack": ["React", "FastAPI", "SQLite", "Tailwind CSS", "Gemini 2.5 Flash"],
+            "github_url": "https://github.com/alexchen-dev/careeros",
+            "demo_url": "http://127.0.0.1:5173",
+            "verified_status": "Verified by Faculty",
+            "verified_by": "Prof. Sarah Jenkins",
+            "evidence_score": "96/100",
+            "metrics": "Sub-50ms API response latency, 100% test pass rate"
+        },
+        {
+            "title": "NeuralVision Object Classifier",
+            "category": "AI / ML",
+            "description": "Real-time multi-class object detection and classification pipeline with PyTorch, OpenCV, and WebSockets live streaming.",
+            "tech_stack": ["PyTorch", "Python", "OpenCV", "FastAPI", "WebSockets"],
+            "github_url": "https://github.com/alexchen-dev/neuralvision",
+            "demo_url": "https://neuralvision.example.com",
+            "verified_status": "Verified by Faculty",
+            "verified_by": "Dr. Arvind Rao",
+            "evidence_score": "92/100",
+            "metrics": "94.2% top-1 accuracy on custom evaluation benchmarks"
+        },
+        {
+            "title": "Distributed In-Memory Cache",
+            "category": "Systems & Cloud",
+            "description": "Distributed thread-safe in-memory cache with consistent hashing ring, LRU eviction policy, and asynchronous write-through persistence.",
+            "tech_stack": ["Python", "Redis", "Docker", "AsyncIO"],
+            "github_url": "https://github.com/alexchen-dev/dist-cache",
+            "demo_url": "https://cache.example.com",
+            "verified_status": "Verified by Faculty",
+            "verified_by": "Prof. Sarah Jenkins",
+            "evidence_score": "88/100",
+            "metrics": "Handles 15,000 req/sec with sub-millisecond p99 latency"
+        },
+        {
+            "title": "FinEdge Microservices Engine",
+            "category": "Backend Engineering",
+            "description": "Fault-tolerant transaction ledger processing engine with double-entry bookkeeping, idempotency keys, and tamper-evident audit logs.",
+            "tech_stack": ["FastAPI", "PostgreSQL", "Docker", "Kafka"],
+            "github_url": "https://github.com/alexchen-dev/finedge-engine",
+            "demo_url": "",
+            "verified_status": "Pending Review",
+            "verified_by": "Submitted for Faculty Review",
+            "evidence_score": "82/100",
+            "metrics": "Zero lost transactions across 50,000 simulated stress tests"
+        }
+    ]
+
+    for p_data in demo_projects:
+        existing_proj = db.query(Project).filter(
+            Project.user_id == student.id,
+            Project.title == p_data["title"]
+        ).first()
+        if not existing_proj:
+            proj = Project(
+                user_id=student.id,
+                student_id=profile.id,
+                title=p_data["title"],
+                category=p_data["category"],
+                description=p_data["description"],
+                tech_stack=p_data["tech_stack"],
+                github_url=p_data["github_url"],
+                demo_url=p_data["demo_url"],
+                verified_status=p_data["verified_status"],
+                verified_by=p_data["verified_by"],
+                evidence_score=p_data["evidence_score"],
+                metrics=p_data["metrics"]
+            )
+            db.add(proj)
+    db.commit()
+
+    # 4. Seed Coding Submissions
+    submissions_data = [
+        {"ch_id": "two-sum", "title": "Two Sum", "runtime": "42 ms", "mem": "16.4 MB"},
+        {"ch_id": "valid-anagram", "title": "Valid Anagram", "runtime": "36 ms", "mem": "16.1 MB"},
+        {"ch_id": "binary-search", "title": "Binary Search", "runtime": "28 ms", "mem": "15.9 MB"},
+        {"ch_id": "longest-substring", "title": "Longest Substring Without Repeating Characters", "runtime": "58 ms", "mem": "17.0 MB"}
+    ]
+    for sub in submissions_data:
+        existing_sub = db.query(CodingSubmission).filter(
+            CodingSubmission.user_id == student.id,
+            CodingSubmission.challenge_id == sub["ch_id"]
+        ).first()
+        if not existing_sub:
+            s_obj = CodingSubmission(
+                user_id=student.id,
+                student_id=profile.id,
+                challenge_id=sub["ch_id"],
+                challenge_title=sub["title"],
+                language="python",
+                code="# Verified optimal submission\nclass Solution:\n    pass",
+                status="Accepted",
+                passed=True,
+                runtime=sub["runtime"],
+                memory=sub["mem"]
+            )
+            db.add(s_obj)
+    db.commit()
+
+    # 5. Seed Resume Analysis
+    resume = db.query(Resume).filter(Resume.user_id == student.id).first()
+    if not resume:
+        resume = Resume(
+            user_id=student.id,
+            student_id=profile.id,
+            file_name="Alex_Chen_SWE_Resume.pdf",
+            file_path="Alex_Chen_SWE_Resume.pdf",
+            ats_score=88,
+            match_rating="High Match",
+            detected_skills=["Python", "FastAPI", "React", "Data Structures", "SQL", "Docker", "Git", "PyTorch", "System Design", "REST APIs"],
+            strengths=[
+                "Strong technical evidence: 4 verified production projects with live demos and repository links.",
+                "High competitive coding performance (Top 5% batch percentile, 120+ solved problems).",
+                "Demonstrated end-to-end full stack proficiency across Python backend and modern React UI."
+            ],
+            weaknesses=[
+                "Could include formal cloud certification (AWS Certified Solutions Architect or GCP Associate Cloud Engineer).",
+                "More explicit performance metrics on database indexing query reduction in project descriptions."
+            ],
+            suggestions=[
+                "Quantify throughput and latency benchmarks for the FinEdge microservices project.",
+                "Add section highlighting institutional faculty verification and Skill Passport URL."
+            ],
+            raw_text="Alex Chen - Full Stack AI Engineer. Proficient in Python, React, FastAPI, SQL, Docker."
+        )
+        db.add(resume)
+        db.flush()
+
+        res_analysis = ResumeAnalysis(
+            resume_id=resume.id,
+            score=88,
+            feedback="Well-structured technical resume with strong verified project evidence and high keyword match."
+        )
+        db.add(res_analysis)
+        db.commit()
+
+    # 6. Seed GitHub Profile
+    gh = db.query(GithubProfile).filter(GithubProfile.user_id == student.id).first()
+    if not gh:
+        gh = GithubProfile(
+            user_id=student.id,
+            student_id=profile.id,
+            username="alexchen-dev",
+            avatar_url="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
+            bio="Building full-stack AI and distributed systems. 3rd-year CS student.",
+            public_repos=18,
+            total_stars=48,
+            total_commits=342,
+            github_score=88,
+            evidence_strength="High",
+            languages=[
+                {"name": "Python", "percentage": 48, "color": "#3572A5"},
+                {"name": "JavaScript / React", "percentage": 32, "color": "#F7DF1E"},
+                {"name": "SQL", "percentage": 12, "color": "#4f78ff"},
+                {"name": "C++", "percentage": 8, "color": "#F34B7D"}
+            ],
+            top_repositories=[
+                {"name": "careeros-core", "desc": "AI career operating system for university students", "stars": 24, "forks": 7, "language": "Python / React", "url": "https://github.com/alexchen-dev/careeros"},
+                {"name": "neuralvision-py", "desc": "Real-time PyTorch computer vision inference engine", "stars": 16, "forks": 4, "language": "Python", "url": "https://github.com/alexchen-dev/neuralvision"},
+                {"name": "distributed-cache", "desc": "High-concurrency LRU cache with consistent hashing", "stars": 8, "forks": 2, "language": "Python", "url": "https://github.com/alexchen-dev/dist-cache"}
+            ]
+        )
+        db.add(gh)
+        db.commit()
+
+    # 7. Seed Roadmap Tasks
+    existing_tasks = db.query(RoadmapTask).filter(RoadmapTask.user_id == student.id).count()
+    if existing_tasks == 0:
+        tasks_data = [
+            (1, "Master Core Programming Language Concepts & OOP", True),
+            (1, "Solve 50 Easy & Medium Algorithmic Challenges", True),
+            (1, "Understand Asymptotic Analysis & Memory Management", True),
+            (2, "Build full-featured application for Full-Stack AI Engineer", True),
+            (2, "Implement automated unit testing & CI/CD workflow", True),
+            (2, "Connect relational / NoSQL database with migrations", False),
+            (3, "Containerize project with Dockerfile and compose", False),
+            (4, "Complete 5 Mock Technical Coding Interviews", False),
+        ]
+        for p_num, t_title, is_done in tasks_data:
+            t = RoadmapTask(
+                user_id=student.id,
+                phase_number=p_num,
+
+                task_title=t_title,
+                is_completed=is_done
+            )
+            db.add(t)
+        db.commit()
+
+    # 8. Seed AI Mentor Conversation
+    existing_chat = db.query(ChatSession).filter(ChatSession.user_id == student.id).first()
+    if not existing_chat:
+        chat_sess = ChatSession(
+            user_id=student.id,
+            title="Real-Time System Design Architecture"
+        )
+        db.add(chat_sess)
+        db.commit()
+        db.refresh(chat_sess)
+
+        m1 = ChatMessage(
+            session_id=chat_sess.id,
+            role="user",
+            content="How should I structure the architecture for a real-time notification engine with WebSockets and Redis Pub/Sub?"
+        )
+        m2 = ChatMessage(
+            session_id=chat_sess.id,
+            role="assistant",
+            content="""Here is a robust, production-grade architecture pattern for real-time notification engines:
+
+### 1. High-Level Component Topology
+- **Client Connection Gateway**: WebSockets managed by FastAPI or Node.js gateway nodes with JWT authentication on handshake.
+- **Message Broker Layer**: Redis Pub/Sub channels (or Redis Streams for guaranteed at-least-once delivery).
+- **Worker / Business Logic**: Background task queues that push targeted event payloads.
+
+### 2. Scalability Best Practices
+- **Decoupled Gateway**: Keep WebSocket servers stateless by utilizing Redis pub/sub to broadcast messages across cluster nodes.
+- **Heartbeat & Reconnection**: Implement exponential backoff on client disconnections with jitter to prevent reconnect stampedes.
+- **Message Persistence**: For critical notifications (e.g., job application status updates), persist event state in SQLite/PostgreSQL before broadcasting."""
+        )
+        db.add(m1)
+        db.add(m2)
+        db.commit()
+
+    # 9. Seed Job Applications for Alex Chen
+    cloud_job = db.query(JobListing).filter(JobListing.title.like("%Full Stack%")).first()
+    ai_job = db.query(JobListing).filter(JobListing.title.like("%AI%")).first()
+
+    if cloud_job:
+        existing_app1 = db.query(JobApplication).filter(
+            JobApplication.job_listing_id == cloud_job.id,
+            JobApplication.student_user_id == student.id
+        ).first()
+        if not existing_app1:
+            app1 = JobApplication(
+                job_listing_id=cloud_job.id,
+                student_user_id=student.id,
+                status="SHORTLISTED",
+                eligibility_status="ELIGIBLE",
+                mandatory_matched=2,
+                mandatory_total=2,
+                skill_coverage_pct=95,
+                applied_at=now - timedelta(days=4)
+            )
+            db.add(app1)
+
+    if ai_job:
+        existing_app2 = db.query(JobApplication).filter(
+            JobApplication.job_listing_id == ai_job.id,
+            JobApplication.student_user_id == student.id
+        ).first()
+        if not existing_app2:
+            app2 = JobApplication(
+                job_listing_id=ai_job.id,
+                student_user_id=student.id,
+                status="UNDER_REVIEW",
+                eligibility_status="ELIGIBLE",
+                mandatory_matched=2,
+                mandatory_total=2,
+                skill_coverage_pct=90,
+                applied_at=now - timedelta(days=7)
+            )
+            db.add(app2)
+
+    db.commit()
+
+    # 10. Seed Additional Student Candidates for Recruiter Search
+    candidates_meta = [
+        {
+            "name": "Maya Sharma",
+            "email": "maya.sharma@careeros.edu",
+            "degree": "B.Tech AI & Data Science",
+            "semester": "Semester 6",
+            "goal": "AI / Data Science Specialist",
+            "bio": "Deep learning researcher and predictive modeler. Specialized in Transformers, PyTorch, and Big Data feature engineering.",
+            "xp": 3100,
+            "skills": [
+                ("Python", "Programming Languages", 95, "Verified"),
+                ("Machine Learning", "AI / ML", 92, "Verified"),
+                ("Deep Learning & PyTorch", "AI / ML", 88, "Verified"),
+                ("SQL & Data Pipelines", "Databases", 85, "Verified"),
+                ("Data Visualization", "Data Science", 88, "Verified")
+            ]
+        },
+        {
+            "name": "Rohan Patel",
+            "email": "rohan.patel@careeros.edu",
+            "degree": "B.Tech Computer Science",
+            "semester": "Semester 6",
+            "goal": "Cloud Infrastructure & DevOps Engineer",
+            "bio": "DevOps practitioner passionate about Kubernetes, Terraform, Prometheus observability, and resilient multi-cloud architecture.",
+            "xp": 2700,
+            "skills": [
+                ("Docker & Kubernetes", "Cloud & DevOps", 90, "Verified"),
+                ("Linux & Shell Scripting", "Systems", 92, "Verified"),
+                ("CI/CD Automation", "Cloud & DevOps", 86, "Verified"),
+                ("Python", "Programming Languages", 82, "Verified"),
+                ("AWS / Cloud Architecture", "Cloud & DevOps", 84, "Verified")
+            ]
+        }
+    ]
+
+    for cand in candidates_meta:
+        cand_user = db.query(User).filter(User.email == cand["email"]).first()
+        if not cand_user:
+            cand_user = User(
+                name=cand["name"],
+                email=cand["email"],
+                password_hash=get_password_hash("password123"),
+                role=Role.STUDENT.value,
+                learning_xp=cand["xp"],
+                streak_days=18,
+                is_active=True
+            )
+            db.add(cand_user)
+            db.commit()
+            db.refresh(cand_user)
+
+            cand_prof = StudentProfile(
+                user_id=cand_user.id,
+                university="Indian Institute of Information Technology",
+                degree=cand["degree"],
+                semester=cand["semester"],
+                department="Computer Science & Engineering",
+                career_goal=cand["goal"],
+                bio=cand["bio"]
+            )
+            db.add(cand_prof)
+            db.commit()
+
+            for s_name, s_cat, s_pct, s_st in cand["skills"]:
+                s_rec = db.query(Skill).filter(Skill.name == s_name).first()
+                if not s_rec:
+                    s_rec = Skill(
+                        name=s_name,
+                        category=s_cat,
+                        percentage=s_pct,
+                        status=s_st,
+                        evidence="Coursework & Verified Projects"
+                    )
+                    db.add(s_rec)
+                    db.flush()
+
+                st_cand_skill = db.query(StudentSkill).filter(
+                    StudentSkill.student_id == cand_prof.id,
+                    StudentSkill.skill_id == s_rec.id
+                ).first()
+                if not st_cand_skill:
+                    st_cand_skill = StudentSkill(
+                        student_id=cand_prof.id,
+                        skill_id=s_rec.id,
+                        proficiency=s_pct
+                    )
+                    db.add(st_cand_skill)
+            db.commit()
+
+    logger.info("Successfully seeded comprehensive platform demo records!")
+

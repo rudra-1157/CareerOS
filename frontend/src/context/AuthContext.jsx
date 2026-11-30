@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authService } from '../services/api';
 
 const AuthContext = createContext(null);
@@ -20,14 +20,43 @@ export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [demoUsers, setDemoUsers] = useState([]);
 
+  const logout = useCallback(() => {
+    localStorage.removeItem('careeros_token');
+    localStorage.removeItem('careeros_user');
+    localStorage.removeItem('careeros_remember');
+    sessionStorage.removeItem('careeros_token');
+    sessionStorage.removeItem('careeros_user');
+    sessionStorage.removeItem('careeros_remember');
+
+    setToken(null);
+    setCurrentUser(null);
+  }, []);
+
+  // Validate active token with backend on mount
   useEffect(() => {
+    const savedToken = localStorage.getItem('careeros_token') || sessionStorage.getItem('careeros_token');
+    if (savedToken) {
+      authService.getMe()
+        .then((user) => {
+          if (user && user.id) {
+            setCurrentUser(user);
+          } else {
+            logout();
+          }
+        })
+        .catch(() => {
+          // Token expired or invalid
+          logout();
+        });
+    }
+
     // Fetch demo users for convenience
     authService.getDemoUsers().then((users) => {
       if (users && users.length) {
         setDemoUsers(users);
       }
-    });
-  }, []);
+    }).catch(() => {});
+  }, [logout]);
 
   const login = async ({ email, password, role, rememberMe = true }) => {
     setIsLoading(true);
@@ -39,7 +68,6 @@ export const AuthProvider = ({ children }) => {
 
       const { access_token } = res;
       
-      // Save token first so the interceptor picks it up for /auth/me
       const storage = rememberMe ? localStorage : sessionStorage;
       const otherStorage = rememberMe ? sessionStorage : localStorage;
       
@@ -50,7 +78,7 @@ export const AuthProvider = ({ children }) => {
 
       setToken(access_token);
 
-      // Fetch the real user profile from backend
+      // Fetch the verified user profile from backend
       const user = await authService.getMe();
       setCurrentUser(user);
 
@@ -70,7 +98,6 @@ export const AuthProvider = ({ children }) => {
     setIsLoading(true);
     try {
       await authService.register(userData);
-      // Auto-login newly registered account
       const loginResult = await login({
         email: userData.email,
         password: userData.password,
@@ -84,18 +111,6 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const logout = () => {
-    localStorage.removeItem('careeros_token');
-    localStorage.removeItem('careeros_user');
-    localStorage.removeItem('careeros_remember');
-    sessionStorage.removeItem('careeros_token');
-    sessionStorage.removeItem('careeros_user');
-    sessionStorage.removeItem('careeros_remember');
-
-    setToken(null);
-    setCurrentUser(null);
   };
 
   const isAuthenticated = Boolean(currentUser && token);

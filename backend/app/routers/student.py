@@ -24,11 +24,21 @@ def update_profile(req: StudentProfileUpdate, current_user: User = Depends(requi
         profile = StudentProfile(user_id=current_user.id)
         db.add(profile)
     
+    if req.name and req.name.strip():
+        current_user.name = req.name.strip()
+        
+    if req.target_role and req.target_role.strip():
+        profile.career_goal = req.target_role.strip()
+    
     update_data = req.model_dump(exclude_unset=True)
     for field, value in update_data.items():
-        setattr(profile, field, value)
+        if field in ["name", "target_role"]:
+            continue
+        if hasattr(profile, field) and value is not None:
+            setattr(profile, field, value)
     
     db.commit()
+    db.refresh(current_user)
     db.refresh(profile)
     
     return {

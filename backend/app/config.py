@@ -12,7 +12,11 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     
-    DATABASE_URL: str = "sqlite:///./careeros.db"
+    _data_dir = os.getenv("DATA_DIR")
+    DATABASE_URL: str = os.getenv(
+        "DATABASE_URL",
+        f"sqlite:///{os.path.join(_data_dir, 'careeros.db')}" if _data_dir else "sqlite:///./careeros.db"
+    )
     
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
     
@@ -21,7 +25,8 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "*"
+        "https://careeros-app.embarko.app",
+        "https://careeros.embarko.app",
     ]
 
     class Config:

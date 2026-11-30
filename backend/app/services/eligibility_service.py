@@ -207,16 +207,17 @@ def extract_student_skills(db: Session, user_id: int) -> Dict[str, Dict[str, Any
                 add_evidence(skill_obj.name, f"Verified Skill (Level {score})", score)
 
     # 2. Resumes & Resume Analysis
-    resumes = db.query(Resume).filter(Resume.user_id == user_id).all()
+    resumes = db.query(Resume).filter(
+        (Resume.user_id == user_id) | 
+        (Resume.student_id == student_profile.id if student_profile else False)
+    ).all()
     for r in resumes:
-        analyses = db.query(ResumeAnalysis).filter(ResumeAnalysis.resume_id == r.id).all()
-        for a in analyses:
-            if a.detected_skills and isinstance(a.detected_skills, list):
-                for s in a.detected_skills:
-                    if isinstance(s, str):
-                        add_evidence(s, "Detected in Resume")
-                    elif isinstance(s, dict) and "name" in s:
-                        add_evidence(s["name"], "Detected in Resume")
+        if r.detected_skills and isinstance(r.detected_skills, list):
+            for s in r.detected_skills:
+                if isinstance(s, str):
+                    add_evidence(s, "Detected in Resume")
+                elif isinstance(s, dict) and "name" in s:
+                    add_evidence(s["name"], "Detected in Resume")
 
     # 3. GitHub Profile & Repositories
     gh_profiles = db.query(GithubProfile).filter(GithubProfile.user_id == user_id).all()
@@ -242,13 +243,19 @@ def extract_student_skills(db: Session, user_id: int) -> Dict[str, Dict[str, Any
             add_evidence(sub.language, "Verified Coding Challenge")
 
     # 5. Student Projects
+    project_filter = (Project.user_id == user_id)
     if student_profile:
-        projects = db.query(Project).filter(Project.student_id == student_profile.id).all()
-        for p in projects:
-            p_techs = db.query(ProjectTechnology).filter(ProjectTechnology.project_id == p.id).all()
-            for pt in p_techs:
-                if pt.technology_name:
-                    add_evidence(pt.technology_name, f"Project Portfolio: {p.title}")
+        project_filter = project_filter | (Project.student_id == student_profile.id)
+    projects = db.query(Project).filter(project_filter).all()
+    for p in projects:
+        if p.tech_stack and isinstance(p.tech_stack, list):
+            for t in p.tech_stack:
+                add_evidence(str(t), f"Project Portfolio: {p.title}")
+        p_techs = db.query(ProjectTechnology).filter(ProjectTechnology.project_id == p.id).all()
+        for pt in p_techs:
+            tech_val = getattr(pt, "technology", None) or getattr(pt, "technology_name", None)
+            if tech_val:
+                add_evidence(tech_val, f"Project Portfolio: {p.title}")
 
     return skill_map
 

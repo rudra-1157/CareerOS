@@ -61,38 +61,49 @@ CareerOS/
 
 ---
 
-## 🚀 Running the Application
+## 🔑 Demo Accounts (Out-of-the-Box Ready)
 
-### 1. Backend (FastAPI)
+The database automatically seeds full profiles and realistic data for all three core roles:
 
-```bash
-# Navigate to backend directory
-cd backend
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run the FastAPI server with uvicorn
-python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-- API Docs: [http://localhost:8000/docs](http://localhost:8000/docs)
-- Base API: [http://localhost:8000/api/v1](http://localhost:8000/api/v1)
+| Role | Email | Password | What You Can Explore |
+| :--- | :--- | :--- | :--- |
+| **Student** | `student@careeros.edu` | `password123` | Full dashboard, AI Mentor chat, Coding sandbox, Skill Passport, Resume ATS, 40+ Jobs |
+| **Faculty** | `faculty@careeros.edu` | `password123` | Class batches, student submission reviews, curriculum recommendations |
+| **Administrator** | `admin@careeros.edu` | `password123` | Platform analytics, RAG vector index health, partner companies, placement status |
 
 ---
 
-### 2. Frontend (React + Vite)
+## 🚀 Running the Application
+
+### Option A: Direct Local Run (Recommended for Dev)
+
+#### 1. Backend (FastAPI)
+```bash
+cd backend
+pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+- API Docs: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- Base API: [http://127.0.0.1:8000/api/v1](http://127.0.0.1:8000/api/v1)
+
+#### 2. Frontend (React + Vite)
+```bash
+cd frontend
+npm install
+npm run dev -- --host 127.0.0.1 --port 5173
+```
+- Web Application: [http://127.0.0.1:5173](http://127.0.0.1:5173)
+
+---
+
+### Option B: Production Docker Deployment (1-Command Deploy)
 
 ```bash
-# Navigate to frontend directory
-cd frontend
-
-# Install dependencies
-npm install
-
-# Start Vite development server
-npm run dev
+docker compose up --build -d
 ```
-- Frontend Web App: [http://localhost:5173](http://localhost:5173)
+- Web Application (Nginx SPA): [http://localhost:3000](http://localhost:3000)
+- Backend API & Swagger: [http://localhost:8000/docs](http://localhost:8000/docs)
+- Detailed production guide available at [docs/deployment.md](docs/deployment.md).
 
 ---
 

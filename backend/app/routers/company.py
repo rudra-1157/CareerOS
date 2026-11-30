@@ -2,7 +2,7 @@ from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
-from sqlalchemy import desc
+from sqlalchemy import desc, func, or_
 
 from app.database import get_db
 from app.dependencies.auth import get_current_user
@@ -20,10 +20,10 @@ router = APIRouter(prefix="/company", tags=["Company Dashboard & Recruitment"])
 @router.get("/candidates")
 def get_candidates(
     db: Session = Depends(get_db),
-    role_filter: str = Query(default="", alias="role")
+    role_filter: Optional[str] = Query(default="", alias="role")
 ):
     """Return real student profiles suitable for company review."""
-    students = db.query(User).filter(User.role == "student").all()
+    students = db.query(User).filter(func.lower(User.role) == "student").all()
 
     if not students:
         return {
@@ -50,8 +50,9 @@ def get_candidates(
             (10 if (student.learning_xp or 0) > 200 else 0)
         ))
 
-        if role_filter and student.target_role:
-            if role_filter.lower() not in (student.target_role or "").lower():
+        role_q = str(role_filter) if isinstance(role_filter, str) else ""
+        if role_q and student.target_role:
+            if role_q.lower() not in (student.target_role or "").lower():
                 continue
 
         candidates.append({
@@ -82,7 +83,7 @@ def get_candidates(
 @router.get("/stats")
 def get_company_stats(db: Session = Depends(get_db)):
     """Aggregated stats for company recruiter view."""
-    student_count = db.query(User).filter(User.role == "student").count()
+    student_count = db.query(User).filter(func.lower(User.role) == "student").count()
     total_projects = db.query(Project).count()
     total_solved = db.query(CodingSubmission).count()
     total_jobs = db.query(JobListing).count()

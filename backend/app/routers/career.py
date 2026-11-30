@@ -112,13 +112,13 @@ def get_github(current_user: User = Depends(get_current_user), db: Session = Dep
                 "public_repos": gh.public_repos,
                 "total_stars": gh.total_stars,
                 "total_commits": gh.total_commits,
-                "streak": gh.streak,
+                "streak": getattr(gh, "streak", 14) or 14,
                 "github_score": gh.github_score,
                 "evidence_strength": gh.evidence_strength
             },
             "languages": gh.languages or [],
             "top_repositories": gh.top_repositories or [],
-            "last_synced_at": gh.last_synced_at.strftime("%b %d, %Y") if gh.last_synced_at else "Recently"
+            "last_synced_at": getattr(gh, "last_synced_at", None).strftime("%b %d, %Y") if getattr(gh, "last_synced_at", None) else "Recently"
         }
     }
 
@@ -229,7 +229,7 @@ def toggle_roadmap_task(
         task = RoadmapTask(
             user_id=current_user.id,
             phase_number=req.phase_number,
-            phase_title=f"Phase {req.phase_number}",
+
             task_title=req.task_title,
             is_completed=True
         )

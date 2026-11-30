@@ -16,6 +16,8 @@ class UserResponse(UserBase):
         from_attributes = True
 
 class StudentProfileUpdate(BaseModel):
+    name: Optional[str] = None
+    target_role: Optional[str] = None
     university: Optional[str] = None
     department: Optional[str] = None
     degree: Optional[str] = None
@@ -24,4 +26,8 @@ class StudentProfileUpdate(BaseModel):
     bio: Optional[str] = None
     github_username: Optional[str] = None
     linkedin_url: Optional[str] = None
+    portfolio_url: Optional[str] = None
+    cgpa: Optional[str] = None
+    phone: Optional[str] = None
+    location: Optional[str] = None
     interests: Optional[str] = None

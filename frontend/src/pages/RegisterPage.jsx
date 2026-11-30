@@ -82,7 +82,7 @@ const RegisterPage = () => {
   return (
     <div className="min-h-screen bg-[#0d1527] bg-radial-gradient flex items-center justify-center p-4 md:p-8 font-sans">
       <div className="w-full max-w-2xl bg-[#101a3b] border border-[#233567] rounded-3xl p-6 md:p-10 shadow-2xl text-white">
-        
+
         {/* Header */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center gap-2 mb-2">
@@ -104,11 +104,10 @@ const RegisterPage = () => {
                 key={role.id}
                 type="button"
                 onClick={() => setSelectedRole(role.id)}
-                className={`p-4 rounded-2xl border text-left transition-all duration-200 flex flex-col justify-between ${
-                  selectedRole === role.id
+                className={`p-4 rounded-2xl border text-left transition-all duration-200 flex flex-col justify-between ${selectedRole === role.id
                     ? 'bg-[#1b2b5a] border-[#4f78ff] shadow-lg shadow-[#315bdc]/20 ring-1 ring-[#4f78ff]'
                     : 'bg-[#142045] border-[#203058] hover:border-[#334b82] opacity-80 hover:opacity-100'
-                }`}
+                  }`}
               >
                 <div>
                   <span className="text-2xl block mb-2">{role.icon}</span>

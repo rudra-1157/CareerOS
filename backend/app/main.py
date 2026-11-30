@@ -15,7 +15,7 @@ from app.routers import (
     jobs_router
 )
 from app.database import engine, SessionLocal, Base
-from app.services.seed_service import seed_job_portal_data
+from app.services.seed_service import seed_job_portal_data, seed_complete_demo_platform
 
 # Create tables on startup
 Base.metadata.create_all(bind=engine)
@@ -24,6 +24,7 @@ Base.metadata.create_all(bind=engine)
 try:
     with SessionLocal() as db_session:
         seed_job_portal_data(db_session)
+        seed_complete_demo_platform(db_session)
 except Exception as e:
     print(f"Warning during seed: {e}")
 
@@ -37,6 +38,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.ALLOWED_ORIGINS,
+    allow_origin_regex=r"https://.*\.embarko\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

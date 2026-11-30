@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -7,7 +7,7 @@ const roleMeta = {
     label: 'Student',
     icon: '🎓',
     badge: 'Undergraduate / PG',
-    name: 'Student Demo',
+    name: 'Student Demo (Alex Chen)',
     defaultEmail: 'student@careeros.edu',
     defaultPassword: 'password123',
     description: 'Track academic progress, practice in Coding Arena, build Skill Passport & get hired.',
@@ -30,43 +30,52 @@ const roleMeta = {
     name: 'Admin Demo',
     defaultEmail: 'admin@careeros.edu',
     defaultPassword: 'password123',
-    description: 'Manage departmental analytics, curriculum RAG indexing & placement pipelines.',
+    description: 'Manage departmental analytics, curriculum RAG indexing & user directories.',
     redirectPath: '/admin',
   },
 };
 
 const LoginPage = () => {
+  const { login, logout, isAuthenticated, currentUser, userRole } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [selectedRole, setSelectedRole] = useState('student');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('student@careeros.edu');
+  const [password, setPassword] = useState('password123');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { login, isAuthenticated, userRole } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  // If already authenticated, redirect to appropriate role dashboard
-  useEffect(() => {
-    if (isAuthenticated && userRole) {
-      if (userRole === 'faculty') navigate('/faculty', { replace: true });
-      else if (userRole === 'admin') navigate('/admin', { replace: true });
-      else navigate('/dashboard', { replace: true });
-    }
-  }, [isAuthenticated, userRole, navigate]);
-
   const handleRoleSelect = (roleKey) => {
-    setSelectedRole(roleKey);
-    setErrorMessage('');
-  };
-
-  const handleDemoFill = (roleKey) => {
     setSelectedRole(roleKey);
     setEmail(roleMeta[roleKey].defaultEmail);
     setPassword(roleMeta[roleKey].defaultPassword);
     setErrorMessage('');
+  };
+
+  const handleDirectDemoLogin = async (roleKey) => {
+    setSelectedRole(roleKey);
+    setEmail(roleMeta[roleKey].defaultEmail);
+    setPassword(roleMeta[roleKey].defaultPassword);
+    setErrorMessage('');
+    setIsSubmitting(true);
+
+    const result = await login({
+      email: roleMeta[roleKey].defaultEmail,
+      password: roleMeta[roleKey].defaultPassword,
+      role: roleKey,
+      rememberMe: true,
+    });
+    setIsSubmitting(false);
+
+    if (result.success) {
+      const destination = roleMeta[roleKey]?.redirectPath || '/dashboard';
+      navigate(destination, { replace: true });
+    } else {
+      setErrorMessage(result.error);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -104,8 +113,14 @@ const LoginPage = () => {
     }
   };
 
+  const handleContinueSession = () => {
+    if (userRole === 'faculty') navigate('/faculty', { replace: true });
+    else if (userRole === 'admin') navigate('/admin', { replace: true });
+    else navigate('/dashboard', { replace: true });
+  };
+
   return (
-    <div className="min-h-screen bg-[#0a1020] text-white flex flex-col justify-center items-center p-4 relative overflow-hidden select-none font-sans">
+    <div className="min-h-screen bg-[#0a1020] text-white flex flex-col justify-center items-center p-4 relative overflow-hidden font-sans">
       {/* Background ambient glow shapes */}
       <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-600/15 rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] bg-indigo-500/15 rounded-full blur-[120px] pointer-events-none" />
@@ -123,6 +138,37 @@ const LoginPage = () => {
           One Unified Journey: First Year Enrollment → Campus Placement.
         </p>
       </div>
+
+      {/* Active Session Notification Banner if user is already logged in */}
+      {isAuthenticated && currentUser && (
+        <div className="w-full max-w-[460px] mb-4 p-4 bg-[#14234b] border border-blue-500/40 rounded-2xl shadow-xl flex items-center justify-between gap-3 text-xs relative z-10">
+          <div>
+            <div className="text-blue-200 font-semibold flex items-center gap-1.5">
+              <span>👤</span> Logged in as <span className="text-white font-bold">{currentUser.name}</span>
+            </div>
+            <div className="text-gray-400 text-[11px] mt-0.5">
+              Role: <span className="capitalize font-semibold text-blue-300">{userRole}</span> • {currentUser.email}
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleContinueSession}
+              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg transition-colors cursor-pointer"
+            >
+              Continue →
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="px-2.5 py-1.5 bg-red-950/60 hover:bg-red-900/80 text-red-300 border border-red-500/30 font-semibold rounded-lg transition-colors cursor-pointer"
+              title="Sign Out to switch accounts"
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Auth Container */}
       <div className="w-full max-w-[460px] bg-[#111a30]/90 backdrop-blur-xl border border-[#23335c] rounded-2xl p-6 sm:p-8 shadow-2xl relative z-10 transition-all duration-300">
@@ -266,30 +312,29 @@ const LoginPage = () => {
           </button>
         </form>
 
-        {/* Demo Accounts Quick-Select Section */}
+        {/* Demo Accounts 1-Click Instant Login Section */}
         <div className="mt-6 pt-5 border-t border-[#1c2948]">
           <div className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-2.5 text-center">
-            One-Click Demo Accounts
+            ⚡ One-Click Instant Demo Login
           </div>
-          <div className="grid grid-cols-1 gap-1.5">
+          <div className="grid grid-cols-1 gap-2">
             {Object.entries(roleMeta).map(([roleKey, data]) => (
               <button
                 key={roleKey}
                 type="button"
-                onClick={() => handleDemoFill(roleKey)}
-                className={`flex items-center justify-between w-full px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
-                  selectedRole === roleKey
-                    ? 'bg-[#18264a] border-blue-500/40 text-blue-200'
-                    : 'bg-[#0b1224] border-[#1e2a47] text-gray-400 hover:border-gray-600 hover:text-gray-200'
-                }`}
+                disabled={isSubmitting}
+                onClick={() => handleDirectDemoLogin(roleKey)}
+                className="flex items-center justify-between w-full px-3.5 py-2 rounded-xl border border-[#1e2a47] bg-[#0b1224] hover:bg-[#152345] hover:border-blue-500/50 text-xs transition-all cursor-pointer group"
               >
-                <div className="flex items-center gap-2">
-                  <span>{data.icon}</span>
-                  <span className="font-semibold text-white">{data.name}</span>
-                  <span className="text-[10px] text-gray-400">({data.label})</span>
+                <div className="flex items-center gap-2.5">
+                  <span className="text-base">{data.icon}</span>
+                  <div className="text-left">
+                    <span className="font-bold text-white group-hover:text-blue-200 block">{data.name}</span>
+                    <span className="text-[10px] text-gray-400">{data.defaultEmail}</span>
+                  </div>
                 </div>
-                <span className="text-[10px] bg-[#1a2544] px-1.5 py-0.5 rounded text-blue-300 font-mono">
-                  Autofill
+                <span className="text-[10px] bg-blue-600/20 group-hover:bg-blue-600 text-blue-300 group-hover:text-white px-2 py-1 rounded-md font-bold transition-colors">
+                  Instant Login →
                 </span>
               </button>
             ))}

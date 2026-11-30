@@ -8,11 +8,13 @@ const AdminDashboardPage = () => {
     stats: {
       total_enrolled_students: 1240,
       total_faculty_members: 48,
+      total_registered_users: 15,
       system_health: '99.98%',
       rag_indexed_docs: 184,
       partner_companies: 32,
       active_placements: 89,
     },
+    registered_users: [],
     department_metrics: [
       { department: 'Computer Science & Engineering', students: 480, readiness: '78%', faculty: 18, status: 'Optimal' },
       { department: 'Information Technology', students: 320, readiness: '75%', faculty: 12, status: 'Optimal' },
@@ -34,6 +36,8 @@ const AdminDashboardPage = () => {
 
   const [toast, setToast] = useState('');
   const [isSyncingRag, setIsSyncingRag] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('ALL');
 
   useEffect(() => {
     adminService.getDashboard().then((res) => {
@@ -49,6 +53,19 @@ const AdminDashboardPage = () => {
       setTimeout(() => setToast(''), 3500);
     }, 1200);
   };
+
+  const usersList = adminData.registered_users || [];
+  const filteredUsers = usersList.filter((u) => {
+    const matchesRole = roleFilter === 'ALL' || u.role?.toUpperCase() === roleFilter;
+    const term = userSearch.toLowerCase().trim();
+    const matchesSearch =
+      !term ||
+      u.name?.toLowerCase().includes(term) ||
+      u.email?.toLowerCase().includes(term) ||
+      u.details?.toLowerCase().includes(term) ||
+      u.role?.toLowerCase().includes(term);
+    return matchesRole && matchesSearch;
+  });
 
   return (
     <div className="space-y-6">
@@ -66,10 +83,10 @@ const AdminDashboardPage = () => {
             🛡️ Institutional Command Center • Administrator
           </div>
           <h2 className="text-2xl font-bold tracking-tight">
-            Institutional Overview • {currentUser?.name || 'Dr. Neha Varma'}
+            Institutional Overview • {currentUser?.name || 'Administrator'}
           </h2>
           <p className="text-blue-100/80 text-sm mt-1 max-w-xl">
-            {currentUser?.degree || 'Dean of Academic & Career Systems'} • {currentUser?.department || 'Institutional Directorate'}
+            {currentUser?.email || 'admin@careeros.edu'} • Institutional User Registry & Infrastructure Oversight
           </p>
         </div>
 
@@ -97,6 +114,14 @@ const AdminDashboardPage = () => {
       {/* High-Level Institutional Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="bg-white p-4 rounded-xl border border-[#e3e8f3] shadow-xs">
+          <div className="text-xs text-[#68738a] font-medium uppercase tracking-wider">Total Users</div>
+          <div className="text-2xl font-extrabold text-[#172033] mt-1">
+            {adminData.stats.total_registered_users || usersList.length || 15}
+          </div>
+          <div className="text-[11px] text-blue-600 font-semibold mt-1">Registered Accounts</div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-[#e3e8f3] shadow-xs">
           <div className="text-xs text-[#68738a] font-medium uppercase tracking-wider">Students</div>
           <div className="text-2xl font-extrabold text-[#172033] mt-1">{adminData.stats.total_enrolled_students}</div>
           <div className="text-[11px] text-[#10b981] font-semibold mt-1">Active enrolled</div>
@@ -105,19 +130,13 @@ const AdminDashboardPage = () => {
         <div className="bg-white p-4 rounded-xl border border-[#e3e8f3] shadow-xs">
           <div className="text-xs text-[#68738a] font-medium uppercase tracking-wider">Faculty</div>
           <div className="text-2xl font-extrabold text-[#172033] mt-1">{adminData.stats.total_faculty_members}</div>
-          <div className="text-[11px] text-blue-600 font-semibold mt-1">4 departments</div>
+          <div className="text-[11px] text-blue-600 font-semibold mt-1">Academic Mentors</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e3e8f3] shadow-xs">
           <div className="text-xs text-[#68738a] font-medium uppercase tracking-wider">System Health</div>
           <div className="text-2xl font-extrabold text-[#10b981] mt-1">{adminData.stats.system_health}</div>
           <div className="text-[11px] text-[#10b981] font-semibold mt-1">All services online</div>
-        </div>
-
-        <div className="bg-white p-4 rounded-xl border border-[#e3e8f3] shadow-xs">
-          <div className="text-xs text-[#68738a] font-medium uppercase tracking-wider">RAG Docs</div>
-          <div className="text-2xl font-extrabold text-[#172033] mt-1">{adminData.stats.rag_indexed_docs}</div>
-          <div className="text-[11px] text-indigo-600 font-semibold mt-1">In Vector Store</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-[#e3e8f3] shadow-xs">
@@ -133,9 +152,169 @@ const AdminDashboardPage = () => {
         </div>
       </div>
 
+      {/* ─── REGISTERED USERS DIRECTORY ─── */}
+      <div className="bg-white p-6 rounded-2xl border border-[#e3e8f3] shadow-xs space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-lg">👥</span>
+              <h3 className="text-lg font-bold text-[#172033]">Registered Platform Users</h3>
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                {usersList.length} Accounts
+              </span>
+            </div>
+            <p className="text-xs text-[#68738a] mt-0.5">
+              Live user database directory showing all students, faculty members, and administrators registered on CareerOS
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Search Input */}
+            <div className="relative">
+              <input
+                type="text"
+                placeholder="Search by name, email, role..."
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                className="pl-8 pr-3 py-1.5 text-xs bg-[#f8fafc] border border-[#e2e8f0] rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 w-56 sm:w-64"
+              />
+              <span className="absolute left-2.5 top-1.5 text-gray-400 text-xs">🔍</span>
+            </div>
+
+            {/* Role Filter Tabs */}
+            <div className="flex bg-[#f1f5f9] p-1 rounded-xl text-xs font-semibold">
+              {['ALL', 'STUDENT', 'FACULTY', 'ADMINISTRATOR'].map((r) => (
+                <button
+                  key={r}
+                  onClick={() => setRoleFilter(r)}
+                  className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+                    roleFilter === r
+                      ? 'bg-white text-blue-700 shadow-xs'
+                      : 'text-gray-500 hover:text-gray-900'
+                  }`}
+                >
+                  {r === 'ALL' ? 'All' : r === 'STUDENT' ? 'Students' : r === 'FACULTY' ? 'Faculty' : 'Admins'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Users Table */}
+        <div className="overflow-x-auto rounded-xl border border-[#edf2f7]">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#f8fafc] text-[#64748b] font-semibold border-b border-[#edf2f7]">
+              <tr>
+                <th className="py-3 px-4">User</th>
+                <th className="py-3 px-4">Role</th>
+                <th className="py-3 px-4">Profile Focus / Target Role</th>
+                <th className="py-3 px-4">Learning Activity</th>
+                <th className="py-3 px-4">Registered Date</th>
+                <th className="py-3 px-4 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#edf2f7]">
+              {filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="text-center py-8 text-gray-400">
+                    No registered users match your search criteria.
+                  </td>
+                </tr>
+              ) : (
+                filteredUsers.map((u) => {
+                  const initials = (u.name || 'User')
+                    .split(' ')
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((w) => w[0].toUpperCase())
+                    .join('');
+
+                  const isStudent = u.role === 'STUDENT';
+                  const isFaculty = u.role === 'FACULTY';
+                  const isAdmin = u.role === 'ADMINISTRATOR';
+
+                  return (
+                    <tr key={u.id} className="hover:bg-[#fbfcfe] transition-colors">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shrink-0 ${
+                              isStudent
+                                ? 'bg-gradient-to-tr from-blue-600 to-indigo-500'
+                                : isFaculty
+                                ? 'bg-gradient-to-tr from-emerald-600 to-teal-500'
+                                : 'bg-gradient-to-tr from-purple-600 to-pink-500'
+                            }`}
+                          >
+                            {initials}
+                          </div>
+                          <div>
+                            <div className="font-bold text-[#172033]">{u.name}</div>
+                            <div className="text-[11px] text-gray-500 font-mono">{u.email}</div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-semibold text-[10px] uppercase tracking-wider ${
+                            isStudent
+                              ? 'bg-blue-100 text-blue-800'
+                              : isFaculty
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-purple-100 text-purple-800'
+                          }`}
+                        >
+                          <span>{isStudent ? '🎓' : isFaculty ? '👨‍🏫' : '🛡️'}</span>
+                          <span>{u.role}</span>
+                        </span>
+                      </td>
+
+                      <td className="py-3 px-4">
+                        <div className="text-gray-800 font-medium">{u.details || 'General'}</div>
+                        {u.semester && (
+                          <div className="text-[11px] text-gray-400">{u.degree} • Semester {u.semester}</div>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-4">
+                        {isStudent ? (
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md text-[11px]">
+                              ⚡ {u.xp} XP
+                            </span>
+                            {u.streak > 0 && (
+                              <span className="text-amber-600 text-[11px] font-semibold">
+                                🔥 {u.streak}d
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-gray-400 italic">Faculty / Staff</span>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-4 text-gray-600">
+                        {u.created_at}
+                      </td>
+
+                      <td className="py-3 px-4 text-center">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium text-[10px] border border-emerald-200">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span>Active</span>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       {/* Departmental Metrics & RAG Engine Status */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
         {/* Department Overview (2 cols) */}
         <div className="lg:col-span-2 space-y-6">
           <div className="bg-white p-5 rounded-2xl border border-[#e3e8f3] shadow-xs">
@@ -291,7 +470,6 @@ const AdminDashboardPage = () => {
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );
